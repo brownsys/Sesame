@@ -70,14 +70,13 @@ impl<T, P: Policy> PCon<T, P> {
     }
 
     // Into and from but without the traits (to avoid specialization issues).
-    pub fn into_pcon<F, P2: Policy>(self) -> PCon<F, P2>
+    pub fn into_pcon<F>(self) -> PCon<F, P>
     where
         T: Into<F>,
-        P: Into<P2>,
     {
         PCon {
-            fb: ObPtr::new((self.fb.mov()).into()),
-            p: self.p.into(),
+            fb: ObPtr::new(self.fb.mov().into()),
+            p: self.p,
         }
     }
     pub fn from_pcon<F>(value: PCon<F, P>) -> PCon<T, P>
