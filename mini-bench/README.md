@@ -17,6 +17,7 @@ variants they compare produce identical results.
 |-------------------|----------------------------------------------------------------|
 | `schema_policy`   | constructing and attaching schema policies to DB query results |
 | `template_render` | building a template's context: `PConTemplate` vs plain Rocket  |
+| `checkout_endpoint` | HipsterShop checkout over HTTP: SesameRocket vs plain Rocket |
 
 A crate with more than one experiment keeps its payloads, policies, data, and
 templates in a shared `common` module, so its binaries measure the same work at

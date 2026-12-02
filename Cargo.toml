@@ -14,6 +14,7 @@ members = [
     # "applications/voltron/server"
     "mini-bench/schema_policy",
     "mini-bench/template_render",
+    "mini-bench/checkout_endpoint",
 ]
 
 exclude = [
