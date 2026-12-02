@@ -38,3 +38,8 @@ static_assertions = "1.1.0"
 default = ["derive"]
 derive = ["sesame_derive"]
 sandbox_timing = ["sesame_sandbox/sandbox_timing"]
+# Store a PCon's data inline instead of behind an obfuscated heap pointer.
+# Off by default; for measuring what the indirection costs. Cargo unifies
+# features across the dependency graph, so if anything in a build enables
+# this, every PCon in that binary is stored inline.
+no_obfuscated_pointer = []

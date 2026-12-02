@@ -16,7 +16,7 @@ use crate::policy::{
 use crate::verified::VerifiedRegion;
 
 use crate::fold::fold;
-use crate::pcon::obfuscated_pointer::ObPtr;
+use crate::pcon::PConStorage;
 use crate::SesameType;
 
 use pin_project_lite::pin_project;
@@ -25,7 +25,7 @@ use pin_project_lite::pin_project;
 pin_project! {
     pub struct PCon<T, P: Policy> {
         #[pin]
-        fb: ObPtr<T>,
+        fb: PConStorage<T>,
         p: P,
     }
 }
@@ -45,7 +45,7 @@ impl<T: Clone, P: Policy + Clone> Clone for PCon<T, P> {
 impl<T, P: Policy> PCon<T, P> {
     pub fn new(t: T, p: P) -> Self {
         Self {
-            fb: ObPtr::new(t),
+            fb: PConStorage::new(t),
             p,
         }
     }
@@ -75,7 +75,7 @@ impl<T, P: Policy> PCon<T, P> {
         T: Into<F>,
     {
         PCon {
-            fb: ObPtr::new(self.fb.mov().into()),
+            fb: PConStorage::new(self.fb.mov().into()),
             p: self.p,
         }
     }
@@ -84,7 +84,7 @@ impl<T, P: Policy> PCon<T, P> {
         T: From<F>,
     {
         PCon {
-            fb: ObPtr::new(T::from(value.fb.mov())),
+            fb: PConStorage::new(T::from(value.fb.mov())),
             p: value.p,
         }
     }
@@ -382,6 +382,23 @@ mod tests {
         let pcon = PCon::new(10u64, NoPolicy {});
         assert_eq!(pcon.fb.get(), &10u64);
         assert_eq!(pcon.discard_box(), 10u64);
+    }
+
+    // The data sits behind the obfuscated pointer, so a PCon is pointer-sized
+    // whatever it holds.
+    #[cfg(not(feature = "no_obfuscated_pointer"))]
+    #[test]
+    fn test_storage_is_a_pointer() {
+        use std::mem::size_of;
+        assert_eq!(size_of::<PCon<[u8; 64], NoPolicy>>(), size_of::<usize>());
+    }
+
+    // The data sits inline, so a PCon is the size of what it holds.
+    #[cfg(feature = "no_obfuscated_pointer")]
+    #[test]
+    fn test_storage_is_inline() {
+        use std::mem::size_of;
+        assert_eq!(size_of::<PCon<[u8; 64], NoPolicy>>(), 64);
     }
 
     #[test]
