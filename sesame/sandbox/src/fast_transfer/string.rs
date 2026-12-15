@@ -25,6 +25,9 @@ impl FastTransfer for String {
 
     #[cfg(not(target_arch = "wasm32"))]
     fn out_of_sandbox(inside: &Self::TypeInSandbox, sandbox: SandboxInstance) -> Self {
-        unsafe { String::from_utf8_unchecked(FastTransfer::out_of_sandbox(&inside.vec, sandbox)) }
+        // The sandbox writes these bytes, so they may not be valid UTF-8.
+        let bytes: Vec<u8> = FastTransfer::out_of_sandbox(&inside.vec, sandbox);
+        String::from_utf8(bytes)
+            .unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).into_owned())
     }
 }
