@@ -1,5 +1,6 @@
 use sesame::context::{Context, ContextData};
-use sesame::policy::Reason;
+use sesame::pcon::PCon;
+use sesame::policy::{AnyPolicy, Reason, StrictPolicy};
 use sesame::SesameTypeOut;
 use sesame::{SesameType, SesameTypeEnum};
 
@@ -134,8 +135,12 @@ impl SesameTypeOut for SesameConn {
 
 #[doc = "Library implementation of SesameType. Do not copy this docstring!"]
 impl SesameType for SesameConn {
+    // A raw connection reads every table with no schema policy. Policy checks
+    // still get it through UnprotectedContext, which drops this policy, but a
+    // fold in application code cannot unwrap it.
     fn to_enum(self) -> SesameTypeEnum {
-        SesameTypeEnum::Value(Box::new(self))
+        let conn: Box<dyn std::any::Any> = Box::new(self);
+        SesameTypeEnum::PCon(PCon::new(conn, AnyPolicy::new(StrictPolicy::new())))
     }
     fn from_enum(e: SesameTypeEnum) -> Result<Self, ()> {
         match e {
