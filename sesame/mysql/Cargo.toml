@@ -18,6 +18,9 @@ small_ctor = "0.1.2"
 # Optional dependencies.
 sesame_derive = { path = "../derive", optional = true }
 
+[dev-dependencies]
+sesame = { path = "../core", features = ["testing"] }
+
 [features]
 default = ["derive"]
 derive = ["sesame_derive"]

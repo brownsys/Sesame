@@ -20,7 +20,7 @@ serde = "1.0"
 syn = { version = "2.0.16", features = [ "full" ] }
 
 [dev-dependencies]
-sesame = { path = "../core", default-features = false, features = [] }
+sesame = { path = "../core", default-features = false, features = ["testing"] }
 sesame_mysql = { path = "../mysql", default-features = false, features = [] }
 sesame_rocket = { path = "../rocket", default-features = false, features = [] }
 
