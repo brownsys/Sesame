@@ -39,7 +39,8 @@ impl<'a> PConData<'a> {
     pub fn peek_complete(&self) -> bool {
         self.data.peek_complete()
     }
-    pub fn get_data(self) -> rocket::data::Data<'a> {
+    // The raw body carries no policy, so only this crate's parsers read it.
+    pub(crate) fn get_data(self) -> rocket::data::Data<'a> {
         self.data
     }
 }
