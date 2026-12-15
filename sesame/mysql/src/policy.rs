@@ -72,7 +72,8 @@ impl ColumnPolicies {
             .iter()
             .enumerate()
             .map(|(idx, col)| {
-                map.get(&(col.table_str().into_owned(), idx))
+                // The original table name, so an alias cannot dodge the policy.
+                map.get(&(col.org_table_str().into_owned(), idx))
                     .cloned()
                     .unwrap_or_default()
             })
