@@ -14,7 +14,8 @@ pub enum SesameTypeEnum<T: SesameDyn + ?Sized = dyn Any, P: PolicyDyn + ?Sized =
 }
 
 impl<T: SesameDyn + ?Sized, P: PolicyDyn + ?Sized> SesameTypeEnum<T, P> {
-    pub fn remove_pcon(self) -> (Self, Result<Option<AnyPolicy<P>>, ()>) {
+    // Unwraps every PCon, so only fold may call it.
+    pub(crate) fn remove_pcon(self) -> (Self, Result<Option<AnyPolicy<P>>, ()>) {
         match self {
             SesameTypeEnum::Value(val) => (SesameTypeEnum::Value(val), Ok(None)),
             SesameTypeEnum::PCon(pcon) => {

@@ -31,6 +31,7 @@ sesame_mysql = { path = "../mysql", optional = true }
 sea-orm-rocket = { git = "https://github.com/KinanBab/sea-orm.git", branch = "main", optional = true }
 
 [dev-dependencies]
+sesame = { path = "../core", features = ["testing"] }
 sesame_rocket = { path = ".", features = ["derive", "mysql"]}
 mysql = "21.0.2"
 

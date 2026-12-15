@@ -1,3 +1,4 @@
+#[cfg(any(test, feature = "testing"))]
 use crate::context::{Context, UnprotectedContext};
 use crate::pcon::PCon;
 use crate::policy::{AnyPolicyDyn, NoPolicy};
@@ -44,11 +45,14 @@ impl<T: Send + Any> SesameType for TestContextData<T> {
     }
 }
 
+// A context for any data, so tests only.
+#[cfg(any(test, feature = "testing"))]
 impl<T: Send + Any> Context<TestContextData<T>> {
     pub fn test(t: T) -> Context<TestContextData<T>> {
         Context::new(String::from(""), TestContextData::new(t))
     }
 }
+#[cfg(any(test, feature = "testing"))]
 impl UnprotectedContext {
     pub fn test<T: Send + Any>(t: T) -> UnprotectedContext {
         UnprotectedContext::from(Context::test(t))
