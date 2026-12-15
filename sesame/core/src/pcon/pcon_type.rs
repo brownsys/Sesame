@@ -116,9 +116,12 @@ impl<T, P: Policy> PCon<T, P> {
     where
         C::Out: Any,
     {
-        let arg_out = fold(arg).unwrap().consume().0;
+        // The region reads arg as well, so arg's policy must allow it too.
+        let (arg_out, arg_policy) = fold(arg).unwrap().consume();
         let context = UnprotectedContext::from(context);
-        if self.p.check(&context, Reason::Custom(&arg_out)) {
+        if self.p.check(&context, Reason::Custom(&arg_out))
+            && arg_policy.check(&context, Reason::Custom(&arg_out))
+        {
             let functor = functor.get_functor();
             Ok(functor(self.fb.get(), arg_out))
         } else {
@@ -134,9 +137,11 @@ impl<T, P: Policy> PCon<T, P> {
     where
         C::Out: Any,
     {
-        let arg_out = fold(arg).unwrap().consume().0;
+        let (arg_out, arg_policy) = fold(arg).unwrap().consume();
         let context = UnprotectedContext::from(context);
-        if self.p.check(&context, Reason::Custom(&arg_out)) {
+        if self.p.check(&context, Reason::Custom(&arg_out))
+            && arg_policy.check(&context, Reason::Custom(&arg_out))
+        {
             let functor = functor.get_functor();
             Ok(functor(self.fb.mov(), arg_out))
         } else {
@@ -331,21 +336,22 @@ impl<T: Default, P: Policy + Default> Default for PCon<T, P> {
     }
 }
 
-// For datetime.
-use chrono::{NaiveDate, NaiveDateTime, NaiveTime, ParseResult};
+// For datetime. A parse error's kind depends on the string, so the error
+// carries nothing.
+use chrono::{NaiveDate, NaiveDateTime, NaiveTime};
 
 impl<P: Policy> PCon<String, P> {
-    pub fn into_date_time(self, fmt: &str) -> ParseResult<PCon<NaiveDateTime, P>> {
+    pub fn into_date_time(self, fmt: &str) -> Result<PCon<NaiveDateTime, P>, ()> {
         let (t, p) = self.consume();
-        Ok(PCon::new(NaiveDateTime::parse_from_str(&t, fmt)?, p))
+        Ok(PCon::new(NaiveDateTime::parse_from_str(&t, fmt).map_err(|_| ())?, p))
     }
-    pub fn into_date(self, fmt: &str) -> ParseResult<PCon<NaiveDate, P>> {
+    pub fn into_date(self, fmt: &str) -> Result<PCon<NaiveDate, P>, ()> {
         let (t, p) = self.consume();
-        Ok(PCon::new(NaiveDate::parse_from_str(&t, fmt)?, p))
+        Ok(PCon::new(NaiveDate::parse_from_str(&t, fmt).map_err(|_| ())?, p))
     }
-    pub fn into_time(self, fmt: &str) -> ParseResult<PCon<NaiveTime, P>> {
+    pub fn into_time(self, fmt: &str) -> Result<PCon<NaiveTime, P>, ()> {
         let (t, p) = self.consume();
-        Ok(PCon::new(NaiveTime::parse_from_str(&t, fmt)?, p))
+        Ok(PCon::new(NaiveTime::parse_from_str(&t, fmt).map_err(|_| ())?, p))
     }
 }
 
@@ -420,6 +426,36 @@ mod tests {
             10u64,
         );
         assert!(result.is_ok());
+    }
+
+    #[derive(Clone, Debug, PartialEq, Eq)]
+    struct DenyPolicy {}
+    impl SimplePolicy for DenyPolicy {
+        fn simple_name(&self) -> String {
+            String::from("DenyPolicy")
+        }
+        fn simple_check(&self, _context: &UnprotectedContext, _reason: Reason) -> bool {
+            false
+        }
+        fn simple_join_direct(&mut self, _other: &mut Self) {}
+    }
+
+    #[test]
+    fn test_critical_checks_arg_policy() {
+        let context = Context::new(String::from(""), TestContextData::new(()));
+        let pcon = PCon::new(10u64, NoPolicy {});
+        let result = pcon.into_critical(
+            context,
+            CriticalRegion::new(
+                |_val, arg: u64| arg,
+                Signature {
+                    username: "",
+                    signature: "",
+                },
+            ),
+            PCon::new(20u64, DenyPolicy {}),
+        );
+        assert!(result.is_err());
     }
 
     #[test]

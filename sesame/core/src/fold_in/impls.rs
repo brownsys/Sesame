@@ -14,13 +14,17 @@ impl<T, P: Policy + FoldInAllowed + Clone> PCon<Vec<T>, P> {
     }
 }
 
+// The error stays under the policy too, since it can carry the data.
 impl<T, E, P: Policy + FoldInAllowed> PCon<Result<T, E>, P> {
-    pub fn fold_in(self) -> Result<PCon<T, P>, E> {
+    pub fn fold_in(self) -> Result<PCon<T, P>, PCon<E, P>> {
         if !self.policy().can_fold_in() {
             panic!("fold_in called on policy with folding disallowed");
         }
         let (t, p) = self.consume();
-        Ok(PCon::new(t?, p))
+        match t {
+            Ok(t) => Ok(PCon::new(t, p)),
+            Err(e) => Err(PCon::new(e, p)),
+        }
     }
 }
 
@@ -72,7 +76,7 @@ mod tests {
 
         let pcon: PCon<Result<u64, ()>, NoPolicy> = PCon::new(Ok(10u64), NoPolicy {});
         assert_eq!(true, pcon.policy().can_fold_in());
-        let res: Result<PCon<u64, NoPolicy>, ()> = pcon.fold_in();
+        let res: Result<PCon<u64, NoPolicy>, PCon<(), NoPolicy>> = pcon.fold_in();
         assert_eq!(res.clone().unwrap(), PCon::new(10u64, NoPolicy {}));
         assert_eq!(res.unwrap().discard_box(), 10u64);
 
